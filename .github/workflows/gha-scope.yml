@@ -1,0 +1,76 @@
+name: gha-cache-scope-probe
+# Empirical test of GitHub Actions cache scoping for BuildKit `type=gha` caches (who can write what a release build reads?).
+# Driven with workflow_dispatch on different refs (branch / tag) so the run's cache scope (github.ref) is controlled.
+#   role=write  : build <ctx> and export cache to type=gha (default scope) AND type=gha,scope=shared-probe
+#   role=read   : build <ctx> with cache-from (default scope + shared-probe) and report whether the RUN vertex was CACHED
+# Every run prints a machine-readable RESULT line and uploads build.log.
+on:
+  workflow_dispatch:
+    inputs:
+      role:
+        description: "write | read"
+        required: true
+        default: "read"
+      ctx:
+        description: "main-ctx | branch-ctx"
+        required: true
+        default: "main-ctx"
+  pull_request:
+    branches: [main]
+    paths: [".github/workflows/gha-scope.yml", "branch-ctx/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    env:
+      ROLE: ${{ github.event_name == 'pull_request' && 'write' || inputs.role }}
+      CTX: ${{ github.event_name == 'pull_request' && 'branch-ctx' || inputs.ctx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Environment
+        run: |
+          {
+            echo "gh_ref=${GITHUB_REF}"
+            echo "event_name=${GITHUB_EVENT_NAME}"
+            echo "ref_name=${GITHUB_REF_NAME}"
+            echo "head_ref=${GITHUB_HEAD_REF:-}"
+            echo "ACTIONS_CACHE_URL_set=$([ -n "${ACTIONS_CACHE_URL:-}" ] && echo yes || echo no)"
+            echo "ACTIONS_RESULTS_URL_set=$([ -n "${ACTIONS_RESULTS_URL:-}" ] && echo yes || echo no)"
+            docker buildx inspect --bootstrap | grep -E "BuildKit version|Driver|Name:" | head -5
+            docker version --format 'docker-server={{.Server.Version}}'
+          } | tee env.txt
+      - name: Build (type=gha cache)
+        id: build
+        run: |
+          set -o pipefail
+          if [ "$ROLE" = "write" ]; then
+            CACHE_OPTS="--cache-to type=gha,mode=max --cache-to type=gha,mode=max,scope=shared-probe"
+          else
+            CACHE_OPTS="--cache-from type=gha --cache-from type=gha,scope=shared-probe"
+          fi
+          docker buildx build --progress=plain --provenance=mode=false --output type=cacheonly $CACHE_OPTS "$CTX" 2>&1 | tee build.log
+          echo "build_exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Report cache hits
+        id: report
+        run: |
+          run_vertex_lines=$(grep -E '^#[0-9]+ \[[0-9]+/[0-9]+\] RUN' build.log || true)
+          cached=$(grep -cE '^#[0-9]+ CACHED' build.log || true)
+          executed=$(grep -cE '^#[0-9]+ \[[0-9]+/[0-9]+\] RUN ' build.log || true)
+          importing=$(grep -ciE 'importing cache manifest|importing cache' build.log || true)
+          echo "RUN vertex lines:"; echo "$run_vertex_lines"
+          echo "cached_lines=$cached executed_run_lines=$executed importing_cache_lines=$importing"
+          RESULT=$(printf '{"ref":"%s","event":"%s","role":"%s","ctx":"%s","cached_lines":%s,"run_vertex_lines":%s,"importing_cache_lines":%s,"build_exit":%s}' \
+            "$GITHUB_REF" "$GITHUB_EVENT_NAME" "$ROLE" "$CTX" "$cached" "$(echo "$run_vertex_lines" | wc -l)" "$importing" "${{ steps.build.outputs.build_exit }}")
+          echo "RESULT $RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "RESULT $RESULT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gha-scope-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            build.log
+            env.txt

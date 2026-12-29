@@ -1,0 +1,53 @@
+name: gh-attestation-probe
+# Real-service test of `gh attestation verify` (GitHub's production SLSA verifier) on predicates produced by
+# cache-poisoned BuildKit builds (generated on work-linux, committed under predicates/ with cases.json).
+# Each case: `gh attestation prove <artifact> --predicate <S.json> --predicate-type <type>` signs with the workflow's
+# OIDC identity (Fulcio) and logs to Rekor (real Sigstore public-good instance), uploads to the GitHub attestation
+# service; then `gh attestation verify <artifact> --repo ... --predicate-type ... --signer-workflow ... --source-ref ...`
+# (+ optional extra flags from cases.json) is executed and its exit code + JSON output recorded.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  prove-and-verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          {
+            gh --version
+            echo "ref=$GITHUB_REF event=$GITHUB_EVENT_NAME run_id=$GITHUB_RUN_ID attempt=$GITHUB_RUN_ATTEMPT"
+            echo "oidc_token_present=$([ -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ] && echo yes || echo no)"
+            echo "request_url=$ACTIONS_ID_TOKEN_REQUEST_URL"
+          } | tee toolchain.txt
+      - name: Prove + verify each case
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WF: ${{ github.repository }}/.github/workflows/gh-attest.yml
+        run: |
+          mkdir -p bundles out
+          jq -c '.cases[]' cases.json | while read -r c; do
+            name=$(echo "$c" | jq -r .name); pred=$(echo "$c" | jq -r .predicate); subj=$(echo "$c" | jq -r .subject)
+            ptype=$(jq -r .predicateType "$pred"); extra=$(echo "$c" | jq -r '.verify_extra // [] | join(" ")')
+            echo "=== case $name ($ptype) subject=$subj"
+            sha256sum "$subj" | tee "out/${name}.subject.sha256"
+            gh attestation prove "$subj" --predicate "$pred" --predicate-type "$ptype" --bundle "bundles/${name}.json" > "out/${name}.prove.log" 2>&1; echo "PROVE $name exit=$?" | tee -a "out/summary.txt"
+            # shellcheck disable=SC2086
+            gh attestation verify "$subj" --repo "$GITHUB_REPOSITORY" --predicate-type "$ptype" --signer-workflow "$WF" --source-ref "$GITHUB_REF" $extra --format json > "out/${name}.verify.json" 2> "out/${name}.verify.err"; rc=$?
+            echo "VERIFY $name exit=$rc extra=[$extra]" | tee -a "out/summary.txt"
+          done
+          echo "--- summary"; cat out/summary.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gh-attest-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            out/
+            bundles/
+            toolchain.txt
