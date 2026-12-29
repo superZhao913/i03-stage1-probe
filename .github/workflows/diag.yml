@@ -27,4 +27,6 @@ jobs:
           push: false
           cache-to: type=gha,mode=max
       - name: actions/cache toolkit presence
-        run: ls /opt/actionarchivecache 2>/dev/null | head -3; echo "runner version: $(cat /opt/... 2>/dev/null)"; echo "GITHUB_ACTIONS=${GITHUB_ACTIONS} RUNNER_ENVIRONMENT=${RUNNER_ENVIRONMENT}"
+        run: |
+          ls /opt/actionarchivecache 2>/dev/null | head -3
+          echo "GITHUB_ACTIONS=${GITHUB_ACTIONS} RUNNER_ENVIRONMENT=${RUNNER_ENVIRONMENT}"
