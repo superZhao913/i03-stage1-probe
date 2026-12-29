@@ -1,10 +1,10 @@
 name: gh-attestation-probe
-# Real-service test of `gh attestation verify` (GitHub's production SLSA verifier) on predicates produced by
+# Real-service test of GitHub's production SLSA verifier (`gh attestation verify`) on predicates produced by
 # cache-poisoned BuildKit builds (generated on work-linux, committed under predicates/ with cases.json).
-# Each case: `gh attestation prove <artifact> --predicate <S.json> --predicate-type <type>` signs with the workflow's
-# OIDC identity (Fulcio) and logs to Rekor (real Sigstore public-good instance), uploads to the GitHub attestation
-# service; then `gh attestation verify <artifact> --repo ... --predicate-type ... --signer-workflow ... --source-ref ...`
-# (+ optional extra flags from cases.json) is executed and its exit code + JSON output recorded.
+# Per case (matrix): `actions/attest` (generic attestation action, keyless via the workflow's OIDC identity, Fulcio +
+# Rekor, uploaded to the GitHub attestation service) signs the predicate for the artifact file; then
+# `gh attestation verify <artifact> --repo ... --predicate-type ... --signer-workflow ... --source-ref ... [extra]`
+# runs and its exit code + JSON output are recorded. (`gh attestation prove` no longer exists in gh >= 2.49.)
 on:
   workflow_dispatch:
 permissions:
@@ -12,45 +12,76 @@ permissions:
   id-token: write
   attestations: write
 jobs:
-  prove-and-verify:
+  prepare:
     runs-on: ubuntu-24.04
+    outputs:
+      cases: ${{ steps.c.outputs.cases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: c
+        run: echo "cases=$(jq -c '[.cases[] | {name, predicate, subject, predicateType, verify_extra}]' cases.json)" >> "$GITHUB_OUTPUT"
+  case:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(needs.prepare.outputs.cases) }}
+    name: verify-${{ matrix.case.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Toolchain
         run: |
-          # `gh attestation prove` lives in the github/gh-attestation extension (only verify/download/trusted-root are built into gh >= 2.49)
-          gh extension install github/gh-attestation 2>&1 | tail -2 || true
-          gh attestation --help | sed -n '/Available Commands/,/Flags/p'
           {
-            gh --version
+            gh --version | head -1
             echo "ref=$GITHUB_REF event=$GITHUB_EVENT_NAME run_id=$GITHUB_RUN_ID attempt=$GITHUB_RUN_ATTEMPT"
             echo "oidc_token_present=$([ -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ] && echo yes || echo no)"
-            echo "request_url=$ACTIONS_ID_TOKEN_REQUEST_URL"
+            echo "case=${{ matrix.case.name }} ptype=${{ matrix.case.predicateType }}"
+            sha256sum "${{ matrix.case.subject }}"
           } | tee toolchain.txt
-      - name: Prove + verify each case
+      - name: Attest (actions/attest, keyless OIDC)
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ matrix.case.subject }}
+          predicate-path: ${{ matrix.case.predicate }}
+          predicate-type: ${{ matrix.case.predicateType }}
+          show-summary: false
+      - name: Verify (gh attestation verify)
         env:
           GH_TOKEN: ${{ github.token }}
-          WF: ${{ github.repository }}/.github/workflows/gh-attest.yml
+          EXTRA: ${{ join(matrix.case.verify_extra, ' ') }}
         run: |
-          mkdir -p bundles out
-          jq -c '.cases[]' cases.json | while read -r c; do
-            name=$(echo "$c" | jq -r .name); pred=$(echo "$c" | jq -r .predicate); subj=$(echo "$c" | jq -r .subject)
-            ptype=$(jq -r .predicateType "$pred"); extra=$(echo "$c" | jq -r '.verify_extra // [] | join(" ")')
-            echo "=== case $name ($ptype) subject=$subj"
-            sha256sum "$subj" | tee "out/${name}.subject.sha256"
-            gh attestation prove "$subj" --predicate "$pred" --predicate-type "$ptype" --bundle "bundles/${name}.json" > "out/${name}.prove.log" 2>&1; echo "PROVE $name exit=$?" | tee -a "out/summary.txt"
-            # shellcheck disable=SC2086
-            gh attestation verify "$subj" --repo "$GITHUB_REPOSITORY" --predicate-type "$ptype" --signer-workflow "$WF" --source-ref "$GITHUB_REF" $extra --format json > "out/${name}.verify.json" 2> "out/${name}.verify.err"; rc=$?
-            echo "VERIFY $name exit=$rc extra=[$extra]" | tee -a "out/summary.txt"
-          done
-          echo "--- summary"; cat out/summary.txt
+          mkdir -p out
+          echo "ATTEST step conclusion: ${{ steps.attest.outcome }}"
+          # shellcheck disable=SC2086
+          gh attestation verify "${{ matrix.case.subject }}" --repo "$GITHUB_REPOSITORY" --predicate-type "${{ matrix.case.predicateType }}" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/gh-attest.yml" --source-ref "$GITHUB_REF" $EXTRA --format json \
+            > "out/${{ matrix.case.name }}.verify.json" 2> "out/${{ matrix.case.name }}.verify.err"; rc=$?
+          echo "VERIFY ${{ matrix.case.name }} exit=$rc extra=[$EXTRA]" | tee -a out/summary.txt
+          echo "VERIFY ${{ matrix.case.name }} exit=$rc extra=[$EXTRA]" >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY' || true
+          import json, glob, base64
+          for p in glob.glob("out/*.verify.json"):
+              try:
+                  arr = json.load(open(p))
+              except Exception:
+                  continue
+              for a in arr:
+                  st = (a.get("verificationResult") or {}).get("statement") or {}
+                  pred = st.get("predicate") or {}
+                  md = ((pred.get("runDetails") or {}).get("metadata") or {})
+                  print("STATEMENT", p, "predicateType:", st.get("predicateType"), "subject:", st.get("subject"), "runDetails.metadata keys:", sorted(md.keys()),
+                        "completeness:", (md.get("buildkit_completeness") or (pred.get("metadata") or {}).get("completeness")))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: gh-attest-${{ github.run_number }}-${{ github.run_attempt }}
+          name: gh-attest-${{ matrix.case.name }}-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             out/
-            bundles/
             toolchain.txt
