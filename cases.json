@@ -1,0 +1,132 @@
+{
+ "cases": [
+  {
+   "name": "cached-bctl-v1_v1",
+   "predicate": "predicates/cached-bctl-v1_v1.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": null,
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "bxcached-v1_v1",
+   "predicate": "predicates/bxcached-v1_v1.json",
+   "subject": "subjects/bxcached-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": null,
+   "verify_extra": [],
+   "source_statement": "S_bxcached-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:fa921e7b5716033910ff5ebebf938b6e43a54185afd77f99aeb7859cd1742be7",
+   "tag": "bxcached-v1"
+  },
+  {
+   "name": "clean-bctl-v1_v1",
+   "predicate": "predicates/clean-bctl-v1_v1.json",
+   "subject": "subjects/clean-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": null,
+   "verify_extra": [],
+   "source_statement": "S_clean-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:060dbf0ea9a2125b5d43c1ee26895ddb35c75e56def3ac7d2814bb66ee0a9869",
+   "tag": "clean-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v02_v02",
+   "predicate": "predicates/cached-bctl-v02_v02.json",
+   "subject": "subjects/cached-bctl-v02.bin",
+   "predicateType": "https://slsa.dev/provenance/v0.2",
+   "mutation": null,
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v02_v02.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:602345519c3e663cb7c14198a75c957a8120abb3d88fa0dd394c75c8e16788a7",
+   "tag": "cached-bctl-v02"
+  },
+  {
+   "name": "cached-bctl-v1_v1_M_commit",
+   "predicate": "predicates/cached-bctl-v1_v1_M_commit.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": "M_commit",
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v1_v1_M_complete_false",
+   "predicate": "predicates/cached-bctl-v1_v1_M_complete_false.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": "M_complete_false",
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v1_v1_M_builder_id",
+   "predicate": "predicates/cached-bctl-v1_v1_M_builder_id.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": "M_builder_id",
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v1_v1_M_cachefield",
+   "predicate": "predicates/cached-bctl-v1_v1_M_cachefield.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": "M_cachefield",
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v1_v1_M_base",
+   "predicate": "predicates/cached-bctl-v1_v1_M_base.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": "M_base",
+   "verify_extra": [],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v1_v1_source-digest",
+   "predicate": "predicates/cached-bctl-v1_v1_source-digest.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": null,
+   "verify_extra": [
+    "--source-digest",
+    "0000000000000000000000000000000000000000"
+   ],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  },
+  {
+   "name": "cached-bctl-v1_v1_signer-digest",
+   "predicate": "predicates/cached-bctl-v1_v1_signer-digest.json",
+   "subject": "subjects/cached-bctl-v1.bin",
+   "predicateType": "https://slsa.dev/provenance/v1",
+   "mutation": null,
+   "verify_extra": [
+    "--signer-digest",
+    "0000000000000000000000000000000000000000"
+   ],
+   "source_statement": "S_cached-bctl-v1_v1.json",
+   "predicate_sha256_canonical_before_subject_rewrite": "sha256:56904ae7dcb01fd1b9b676abffca68509f1c97a2e33e5e582534c3b8fcd35abc",
+   "tag": "cached-bctl-v1"
+  }
+ ],
+ "note": "subject[0] rewritten to the artifact file digest; predicate bytes otherwise untouched (mutations listed per case)"
+}
