@@ -1,0 +1,226 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicate": {
+    "buildConfig": {
+      "digestMapping": {
+        "sha256:622aaf98a3e5d4f80251c292c96e39d78098f399d744f1c9c9d557322b641f22": "step0",
+        "sha256:7cd660240f7dcb46daedbc0f1600ef551a367baf8caaefb1a4265648ccadd99d": "step2",
+        "sha256:820e50a10f5dd6bdaef7de7ab94eb23bd4bab293fdb93df0f08031bab40715aa": "step1"
+      },
+      "llbDefinition": [
+        {
+          "id": "step0",
+          "op": {
+            "Op": {
+              "source": {
+                "identifier": "docker-image://docker.io/library/alpine@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"
+              }
+            },
+            "constraints": {},
+            "platform": {
+              "Architecture": "amd64",
+              "OS": "linux"
+            }
+          }
+        },
+        {
+          "id": "step1",
+          "inputs": [
+            "step0:0"
+          ],
+          "op": {
+            "Op": {
+              "exec": {
+                "meta": {
+                  "args": [
+                    "/bin/sh",
+                    "-c",
+                    "mkdir -p /app && printf '#!/bin/sh\\necho CLEAN\\n' > /app/bin && echo \"built-at=$(date +%s%N)-$$\" > /app/built-at && chmod +x /app/bin"
+                  ],
+                  "cwd": "/",
+                  "env": [
+                    "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                  ],
+                  "removeMountStubsRecursive": true
+                },
+                "mounts": [
+                  {
+                    "dest": "/"
+                  }
+                ]
+              }
+            },
+            "constraints": {},
+            "platform": {
+              "Architecture": "amd64",
+              "OS": "linux"
+            }
+          }
+        },
+        {
+          "id": "step2",
+          "inputs": [
+            "step1:0"
+          ],
+          "op": {
+            "Op": {}
+          }
+        }
+      ]
+    },
+    "buildType": "https://mobyproject.org/buildkit@v1",
+    "builder": {
+      "id": ""
+    },
+    "invocation": {
+      "configSource": {
+        "digest": {
+          "sha1": "d7f9ccbc3226fb1117e42da95716b8c17937fcf3"
+        },
+        "uri": "git://s1-git/probe.git#d7f9ccbc3226fb1117e42da95716b8c17937fcf3"
+      },
+      "environment": {
+        "dockerfileVersion": "1.29.0",
+        "platform": "linux/amd64"
+      },
+      "parameters": {
+        "compatibilityVersion": 30,
+        "frontend": "dockerfile.v0",
+        "secrets": [
+          {
+            "id": "GIT_AUTH_HEADER",
+            "optional": true
+          },
+          {
+            "id": "GIT_AUTH_TOKEN",
+            "optional": true
+          }
+        ]
+      }
+    },
+    "materials": [
+      {
+        "digest": {
+          "sha256": "bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"
+        },
+        "uri": "pkg:docker/alpine?digest=sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab&platform=linux%2Famd64"
+      },
+      {
+        "digest": {
+          "sha1": "d7f9ccbc3226fb1117e42da95716b8c17937fcf3"
+        },
+        "uri": "git://s1-git/probe.git#d7f9ccbc3226fb1117e42da95716b8c17937fcf3"
+      }
+    ],
+    "metadata": {
+      "buildFinishedOn": "2026-12-29T16:26:42.671436689Z",
+      "buildInvocationID": "hcr4ki8johs3cpicx8nss0np2",
+      "buildStartedOn": "2026-12-29T16:26:20.462962994Z",
+      "completeness": {
+        "environment": true,
+        "materials": false,
+        "parameters": true
+      },
+      "https://mobyproject.org/buildkit@v1#metadata": {
+        "layers": {
+          "step1:0": [
+            [
+              {
+                "digest": "sha256:871d48e9bf6b789a439a4a19c1e152009924d818e60f7c51e498573223cd7cda",
+                "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                "size": 3625402
+              },
+              {
+                "digest": "sha256:71b1477f17433ebd3720177e64605cdbfb73eba50b947e775ec083f9e13f23aa",
+                "mediaType": "application/vnd.oci.image.layer.v1.tar+gzip",
+                "size": 214
+              }
+            ]
+          ]
+        },
+        "source": {
+          "infos": [
+            {
+              "data": "RlJPTSBhbHBpbmVAc2hhMjU2OmJjMjE0ODcxMDFhZTQ3MTcyNTA5MTMwZWUxMDkyY2MyNzNhODMxOTY4ZDY0YjYxNzc3NmQxZjY5YzgxZTQyYWIKUlVOIG1rZGlyIC1wIC9hcHAgJiYgcHJpbnRmICcjIS9iaW4vc2hcbmVjaG8gQ0xFQU5cbicgPiAvYXBwL2JpbiAmJiBlY2hvICJidWlsdC1hdD0kKGRhdGUgKyVzJU4pLSQkIiA+IC9hcHAvYnVpbHQtYXQgJiYgY2htb2QgK3ggL2FwcC9iaW4KQ01EIFsiL2FwcC9iaW4iXQo=",
+              "digestMapping": {
+                "sha256:668c5d09b44029a87cb17a3aeb6b35dde05741d387d70dc910f1364962fc2f3b": "step1",
+                "sha256:f0e8f4f231c1a7a3cf315434a23fa91daa2d58428d7af5b49ccf23ec1a110e94": "step0"
+              },
+              "filename": "Dockerfile",
+              "language": "Dockerfile",
+              "llbDefinition": [
+                {
+                  "id": "step0",
+                  "op": {
+                    "Op": {
+                      "source": {
+                        "attrs": {
+                          "git.authheadersecret": "GIT_AUTH_HEADER",
+                          "git.authtokensecret": "GIT_AUTH_TOKEN",
+                          "git.fullurl": "git://s1-git/probe.git"
+                        },
+                        "identifier": "git://s1-git/probe.git#d7f9ccbc3226fb1117e42da95716b8c17937fcf3"
+                      }
+                    },
+                    "constraints": {}
+                  }
+                },
+                {
+                  "id": "step1",
+                  "inputs": [
+                    "step0:0"
+                  ],
+                  "op": {
+                    "Op": {}
+                  }
+                }
+              ]
+            }
+          ],
+          "locations": {
+            "step0": {
+              "locations": [
+                {
+                  "ranges": [
+                    {
+                      "end": {
+                        "line": 1
+                      },
+                      "start": {
+                        "line": 1
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "step1": {
+              "locations": [
+                {
+                  "ranges": [
+                    {
+                      "end": {
+                        "line": 2
+                      },
+                      "start": {
+                        "line": 2
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "reproducible": false
+    }
+  },
+  "predicateType": "https://slsa.dev/provenance/v0.2",
+  "subject": [
+    {
+      "digest": "sha256:3898fdee41dc47ffab78b602e7a57515cf6c778046f6b170239a2581de50e88b",
+      "name": "cached-bctl-v02.bin"
+    }
+  ]
+}
