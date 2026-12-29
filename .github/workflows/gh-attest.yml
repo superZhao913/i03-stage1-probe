@@ -20,6 +20,9 @@ jobs:
           persist-credentials: false
       - name: Toolchain
         run: |
+          # `gh attestation prove` lives in the github/gh-attestation extension (only verify/download/trusted-root are built into gh >= 2.49)
+          gh extension install github/gh-attestation 2>&1 | tail -2 || true
+          gh attestation --help | sed -n '/Available Commands/,/Flags/p'
           {
             gh --version
             echo "ref=$GITHUB_REF event=$GITHUB_EVENT_NAME run_id=$GITHUB_RUN_ID attempt=$GITHUB_RUN_ATTEMPT"
