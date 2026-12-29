@@ -40,6 +40,8 @@ jobs:
             echo "head_ref=${GITHUB_HEAD_REF:-}"
             echo "ACTIONS_CACHE_URL_set=$([ -n "${ACTIONS_CACHE_URL:-}" ] && echo yes || echo no)"
             echo "ACTIONS_RESULTS_URL_set=$([ -n "${ACTIONS_RESULTS_URL:-}" ] && echo yes || echo no)"
+            echo "ACTIONS_* variable names visible to this step (values of tokens redacted):"
+            env | grep -E '^ACTIONS_|^RUNNER_|^GITHUB_ACTIONS_CACHE' | sed -E 's/^(ACTIONS_RUNTIME_TOKEN|ACTIONS_ID_TOKEN_REQUEST_TOKEN|ACTIONS_CACHE_TOKEN)=.*/\1=<redacted>/' | sort
             docker buildx inspect --bootstrap | grep -E "BuildKit version|Driver|Name:" | head -5
             docker version --format 'docker-server={{.Server.Version}}'
           } | tee env.txt
@@ -52,7 +54,7 @@ jobs:
           else
             CACHE_OPTS="--cache-from type=gha --cache-from type=gha,scope=shared-probe"
           fi
-          docker buildx build --progress=plain --provenance=mode=false --output type=cacheonly $CACHE_OPTS "$CTX" 2>&1 | tee build.log
+          docker buildx build --progress=plain --provenance=false --output type=cacheonly $CACHE_OPTS "$CTX" 2>&1 | tee build.log
           echo "build_exit=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
       - name: Report cache hits
         id: report
