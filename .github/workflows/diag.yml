@@ -21,7 +21,7 @@ jobs:
           set -x
           docker buildx build --progress=plain --provenance=false --cache-to type=gha,mode=max --output type=docker main-ctx 2>&1 | tail -15; echo "exit=${PIPESTATUS[0]}"
       - name: build-push-action with gha cache (production path)
-        uses: docker/build-push-action@471d1dc4e07e5cdedd4c7f9e50f2f73a3160f5a7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: main-ctx
           push: false
